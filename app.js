@@ -1,5 +1,5 @@
 // ==========================================================================
-// 心嶼晴雨表 — EQ 情緒探索島 (Mood Harbor)｜互動核心引擎 (app.js)
+// 心嶼晴雨表 — EQ 情緒探索島 (Mood Harbor v2.0 · 100 題完整版)｜互動核心引擎
 // 依賴 window.MOOD_HARBOR_DATA (data.js)
 // ==========================================================================
 (function () {
@@ -47,6 +47,18 @@
     } catch (e) {
       return defaultSave();
     }
+  }
+
+  // Fisher-Yates 洗牌，讓 100 題每個選項的正確位置每次皆自然分布
+  function shuffleList(arr) {
+    const copy = arr.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = copy[i];
+      copy[i] = copy[j];
+      copy[j] = tmp;
+    }
+    return copy;
   }
 
   const state = {
@@ -164,7 +176,7 @@
   }
 
   // ========================================================================
-  // 輕提示與進度計算
+  // 輕提示與進度統計
   // ========================================================================
   let toastTimer = null;
   function showToast(msg) {
@@ -189,8 +201,25 @@
   }
 
   function getIslandTotalItems(islandId, track) {
-    if (islandId === "stabilize") return 2; // 方塊呼吸 + 五感著陸
+    if (islandId === "stabilize") return 2;
     return DATA[islandId][track].length;
+  }
+
+  function getTotalScenarioCount(track) {
+    return (
+      DATA.recognize[track].length +
+      DATA.face[track].length +
+      DATA.understand[track].length +
+      DATA.communicate[track].length
+    );
+  }
+
+  function getCompletedScenarioCount(track) {
+    return ["recognize", "face", "understand", "communicate"].reduce((sum, isl) => {
+      const validIds = new Set(DATA[isl][track].map((x) => x.id));
+      const done = state.save.completed[track][isl].filter((id) => validIds.has(id)).length;
+      return sum + done;
+    }, 0);
   }
 
   function getIslandStars(islandId, track) {
@@ -214,6 +243,42 @@
       return true;
     }
     return false;
+  }
+
+  // 隨機抽題（優先從尚未完成的題目中抽出）
+  function pickRandomIndex(islandId, currentIdx) {
+    const track = getTrack();
+    const list = DATA[islandId][track];
+    const doneSet = new Set(state.save.completed[track][islandId]);
+    const undone = [];
+    list.forEach((item, idx) => {
+      if (!doneSet.has(item.id) && idx !== currentIdx) undone.push(idx);
+    });
+    if (undone.length > 0) {
+      return undone[Math.floor(Math.random() * undone.length)];
+    }
+    if (list.length <= 1) return 0;
+    let next = currentIdx;
+    while (next === currentIdx) {
+      next = Math.floor(Math.random() * list.length);
+    }
+    return next;
+  }
+
+  function populateSelect(selectId, islandId, currentIdx, labelFn) {
+    const track = getTrack();
+    const list = DATA[islandId][track];
+    const doneSet = new Set(state.save.completed[track][islandId]);
+    const sel = document.getElementById(selectId);
+    sel.innerHTML = "";
+    list.forEach((item, idx) => {
+      const opt = document.createElement("option");
+      opt.value = String(idx);
+      const mark = doneSet.has(item.id) ? "✓ " : "○ ";
+      opt.textContent = mark + "第 " + (idx + 1) + " 題｜" + labelFn(item);
+      if (idx === currentIdx) opt.selected = true;
+      sel.appendChild(opt);
+    });
   }
 
   function updateHeaderProgress() {
@@ -264,13 +329,21 @@
       totalStars += getIslandStars(isl.id, track);
     });
     const maxStars = DATA.islands.length * 3;
-    const pct = Math.round((totalStars / maxStars) * 100);
+
+    const doneScenarios = getCompletedScenarioCount(track);
+    const totalScenarios = getTotalScenarioCount(track);
+    const allTrackScenarios = getTotalScenarioCount("kids") + getTotalScenarioCount("adult");
+    const pct = totalScenarios > 0 ? Math.round((doneScenarios / totalScenarios) * 100) : 0;
 
     document.getElementById("hero-track-badge").textContent =
       trackInfo.shortLabel + " · " + trackInfo.badge;
+    document.getElementById("hero-bank-badge").textContent =
+      "📚 雙軌共 " + allTrackScenarios + " 題情境庫";
     document.getElementById("hero-stars-badge").textContent =
       "⭐ 已收集 " + totalStars + " / " + maxStars + " 顆心嶼之星";
     document.getElementById("hero-greeting").textContent = trackInfo.greeting;
+    document.getElementById("lobby-progress-label").textContent =
+      "本模式已完成 " + doneScenarios + " / " + totalScenarios + " 題情境";
     document.getElementById("lobby-progress-text").textContent = pct + "%";
     document.getElementById("lobby-progress-fill").style.width = pct + "%";
 
@@ -326,11 +399,15 @@
   // ========================================================================
   function renderRecognize() {
     const list = DATA.recognize[getTrack()];
-    if (state.recIdx >= list.length) state.recIdx = 0;
+    if (state.recIdx >= list.length || state.recIdx < 0) state.recIdx = 0;
     const item = list[state.recIdx];
     state.recAnswered = false;
 
     document.getElementById("rec-counter").textContent = "情境 " + (state.recIdx + 1) + " / " + list.length;
+    populateSelect("rec-select", "recognize", state.recIdx, (it) =>
+      it.scene.length > 20 ? it.scene.slice(0, 20) + "…" : it.scene
+    );
+
     document.getElementById("rec-scene").textContent = item.scene;
     document.getElementById("rec-question").textContent = item.question;
 
@@ -345,15 +422,20 @@
 
     const optWrap = document.getElementById("rec-options");
     optWrap.innerHTML = "";
-    const fb = document.getElementById("rec-feedback");
-    fb.classList.add("hidden");
+    document.getElementById("rec-feedback").classList.add("hidden");
 
-    item.options.forEach((optText, idx) => {
+    // 自動洗牌選項順序，同時保留原始索引判定正解
+    const shuffledOpts = shuffleList(
+      item.options.map((text, origIdx) => ({ text, origIdx }))
+    );
+
+    shuffledOpts.forEach((optObj) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "option-btn";
-      btn.textContent = optText;
-      btn.addEventListener("click", () => handleRecognizeAnswer(idx, item));
+      btn.dataset.origIdx = String(optObj.origIdx);
+      btn.textContent = optObj.text;
+      btn.addEventListener("click", () => handleRecognizeAnswer(optObj.origIdx, item));
       optWrap.appendChild(btn);
     });
 
@@ -361,16 +443,17 @@
       state.recIdx === list.length - 1 ? "完成認識島，前往面對島 →" : "下一個情境 →";
   }
 
-  function handleRecognizeAnswer(selectedIdx, item) {
+  function handleRecognizeAnswer(selectedOrigIdx, item) {
     if (state.recAnswered) return;
     state.recAnswered = true;
     const buttons = document.querySelectorAll("#rec-options .option-btn");
-    const isCorrect = selectedIdx === item.answerIndex;
+    const isCorrect = selectedOrigIdx === item.answerIndex;
 
-    buttons.forEach((btn, idx) => {
+    buttons.forEach((btn) => {
       btn.disabled = true;
-      if (idx === item.answerIndex) btn.classList.add("correct");
-      else if (idx === selectedIdx) btn.classList.add("wrong");
+      const orig = Number(btn.dataset.origIdx);
+      if (orig === item.answerIndex) btn.classList.add("correct");
+      else if (orig === selectedOrigIdx) btn.classList.add("wrong");
     });
 
     const status = document.getElementById("rec-feedback-status");
@@ -386,6 +469,9 @@
       markCompleted("recognize", item.id, 15);
     }
 
+    populateSelect("rec-select", "recognize", state.recIdx, (it) =>
+      it.scene.length > 20 ? it.scene.slice(0, 20) + "…" : it.scene
+    );
     document.getElementById("rec-encyc-title").textContent = item.encyclopediaTitle;
     document.getElementById("rec-encyc-body").textContent = item.encyclopedia;
     document.getElementById("rec-tip").textContent = item.tip;
@@ -397,19 +483,22 @@
   // ========================================================================
   function renderFace() {
     const list = DATA.face[getTrack()];
-    if (state.faceIdx >= list.length) state.faceIdx = 0;
+    if (state.faceIdx >= list.length || state.faceIdx < 0) state.faceIdx = 0;
     const item = list[state.faceIdx];
     state.faceSorted = {};
     state.faceAcceptDone = false;
 
     document.getElementById("face-counter").textContent = "案例 " + (state.faceIdx + 1) + " / " + list.length;
+    populateSelect("face-select", "face", state.faceIdx, (it) => it.title);
+
     document.getElementById("face-case-title").textContent = "🌊 浪潮現場｜" + item.title;
     document.getElementById("face-story").textContent = item.story;
     document.getElementById("face-sort-progress").textContent = "已完成 0 / " + item.items.length;
 
     const sortList = document.getElementById("face-sort-list");
     sortList.innerHTML = "";
-    item.items.forEach((st, idx) => {
+    const shuffledStatements = shuffleList(item.items);
+    shuffledStatements.forEach((st, idx) => {
       const row = document.createElement("div");
       row.className = "sort-item";
       row.id = "sort-item-" + idx;
@@ -436,7 +525,8 @@
 
     const accOpts = document.getElementById("face-accept-options");
     accOpts.innerHTML = "";
-    item.acceptOptions.forEach((opt, idx) => {
+    const shuffledAccept = shuffleList(item.acceptOptions);
+    shuffledAccept.forEach((opt, idx) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "option-btn";
@@ -505,6 +595,7 @@
       if (!state.faceAcceptDone) {
         state.faceAcceptDone = true;
         markCompleted("face", caseItem.id, 30);
+        populateSelect("face-select", "face", state.faceIdx, (it) => it.title);
       }
     } else {
       playSfx("softWarn");
@@ -518,12 +609,14 @@
   // ========================================================================
   function renderIceberg() {
     const list = DATA.understand[getTrack()];
-    if (state.iceIdx >= list.length) state.iceIdx = 0;
+    if (state.iceIdx >= list.length || state.iceIdx < 0) state.iceIdx = 0;
     const item = list[state.iceIdx];
     state.iceLayerIdx = 0;
     state.iceRevealed = [];
 
     document.getElementById("ice-counter").textContent = "案例 " + (state.iceIdx + 1) + " / " + list.length;
+    populateSelect("ice-select", "understand", state.iceIdx, (it) => it.title);
+
     document.getElementById("ice-case-title").textContent = item.title;
     document.getElementById("ice-surface-text").textContent = item.surfaceBehavior;
     document.getElementById("ice-complete-panel").classList.add("hidden");
@@ -535,14 +628,12 @@
   }
 
   function renderIcebergLayer(item) {
-    // 更新 SVG 層高亮
     for (let i = 0; i < 3; i++) {
       const g = document.getElementById("svg-ice-layer-" + i);
       g.classList.toggle("revealed", i < state.iceRevealed.length);
       g.classList.toggle("active", i === state.iceLayerIdx && state.iceRevealed.length < 3);
     }
 
-    // 更新已揭開文字清單
     const revWrap = document.getElementById("ice-revealed-list");
     revWrap.innerHTML = "";
     state.iceRevealed.forEach((rev) => {
@@ -557,6 +648,7 @@
       document.getElementById("ice-insight-text").textContent = item.insight;
       document.getElementById("ice-complete-panel").classList.remove("hidden");
       markCompleted("understand", item.id, 30);
+      populateSelect("ice-select", "understand", state.iceIdx, (it) => it.title);
       return;
     }
 
@@ -568,13 +660,17 @@
 
     const optWrap = document.getElementById("ice-options");
     optWrap.innerHTML = "";
-    layer.options.forEach((optText, idx) => {
+    const shuffled = shuffleList(
+      layer.options.map((text, origIdx) => ({ text, origIdx }))
+    );
+
+    shuffled.forEach((optObj) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "option-btn";
-      btn.textContent = optText;
+      btn.textContent = optObj.text;
       btn.addEventListener("click", () => {
-        if (idx === layer.answerIndex) {
+        if (optObj.origIdx === layer.answerIndex) {
           playSfx(state.iceLayerIdx === 2 ? "celebrate" : "good");
           state.iceRevealed.push({ depth: layer.depth, reveal: layer.reveal });
           state.iceLayerIdx += 1;
@@ -734,11 +830,13 @@
 
   function renderNvc() {
     const list = DATA.communicate[getTrack()];
-    if (state.nvcIdx >= list.length) state.nvcIdx = 0;
+    if (state.nvcIdx >= list.length || state.nvcIdx < 0) state.nvcIdx = 0;
     const item = list[state.nvcIdx];
     state.nvcSelectedIdx = null;
 
     document.getElementById("nvc-counter").textContent = "對話 " + (state.nvcIdx + 1) + " / " + list.length;
+    populateSelect("nvc-select", "communicate", state.nvcIdx, (it) => it.title);
+
     document.getElementById("nvc-avatar").textContent = item.partnerAvatar;
     document.getElementById("nvc-case-title").textContent = item.title;
     document.getElementById("nvc-partner-name").textContent = item.partner;
@@ -750,7 +848,8 @@
     optWrap.innerHTML = "";
 
     const letters = ["A", "B", "C"];
-    item.options.forEach((opt, idx) => {
+    const shuffledOptions = shuffleList(item.options);
+    shuffledOptions.forEach((opt, idx) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "option-btn";
@@ -785,6 +884,7 @@
     if (opt.isBest) {
       playSfx("celebrate");
       markCompleted("communicate", item.id, 35);
+      populateSelect("nvc-select", "communicate", state.nvcIdx, (it) => it.title);
     } else {
       playSfx("softWarn");
     }
@@ -876,17 +976,14 @@
       playSfx("click");
       switchView("lobby");
     });
-
     document.getElementById("btn-open-dict").addEventListener("click", () => {
       playSfx("click");
       switchView("dictionary");
     });
-
     document.getElementById("btn-start-journey").addEventListener("click", () => {
       playSfx("click");
       switchView("recognize");
     });
-
     document.getElementById("btn-hero-dict").addEventListener("click", () => {
       playSfx("click");
       switchView("dictionary");
@@ -919,7 +1016,6 @@
       });
     });
 
-    // 導覽分頁
     document.querySelectorAll("#island-nav .nav-pill").forEach((btn) => {
       btn.addEventListener("click", () => {
         playSfx("click");
@@ -927,7 +1023,7 @@
       });
     });
 
-    // 重置進度（二次點擊確認，避免誤按）
+    // 重置進度（二次點擊確認）
     document.getElementById("btn-reset-save").addEventListener("click", (e) => {
       const btn = e.currentTarget;
       if (!state.resetArmed) {
@@ -950,10 +1046,32 @@
       showToast("已重置本機探索進度");
     });
 
-    // 認識島按鈕
+    // 認識島控制與快速跳題
     document.getElementById("rec-speak-btn").addEventListener("click", () => {
       const item = DATA.recognize[getTrack()][state.recIdx];
       speakText(item.scene + "。身體訊號：" + item.bodySignals.join("，") + "。" + item.question);
+    });
+    document.getElementById("rec-prev-btn").addEventListener("click", () => {
+      playSfx("click");
+      const len = DATA.recognize[getTrack()].length;
+      state.recIdx = (state.recIdx - 1 + len) % len;
+      renderRecognize();
+    });
+    document.getElementById("rec-skip-btn").addEventListener("click", () => {
+      playSfx("click");
+      const len = DATA.recognize[getTrack()].length;
+      state.recIdx = (state.recIdx + 1) % len;
+      renderRecognize();
+    });
+    document.getElementById("rec-random-btn").addEventListener("click", () => {
+      playSfx("click");
+      state.recIdx = pickRandomIndex("recognize", state.recIdx);
+      renderRecognize();
+    });
+    document.getElementById("rec-select").addEventListener("change", (e) => {
+      playSfx("click");
+      state.recIdx = Number(e.target.value);
+      renderRecognize();
     });
     document.getElementById("rec-next-btn").addEventListener("click", () => {
       playSfx("click");
@@ -967,10 +1085,32 @@
       }
     });
 
-    // 面對島按鈕
+    // 面對島控制與快速跳題
     document.getElementById("face-speak-btn").addEventListener("click", () => {
       const item = DATA.face[getTrack()][state.faceIdx];
       speakText(item.title + "。" + item.story);
+    });
+    document.getElementById("face-prev-btn").addEventListener("click", () => {
+      playSfx("click");
+      const len = DATA.face[getTrack()].length;
+      state.faceIdx = (state.faceIdx - 1 + len) % len;
+      renderFace();
+    });
+    document.getElementById("face-skip-btn").addEventListener("click", () => {
+      playSfx("click");
+      const len = DATA.face[getTrack()].length;
+      state.faceIdx = (state.faceIdx + 1) % len;
+      renderFace();
+    });
+    document.getElementById("face-random-btn").addEventListener("click", () => {
+      playSfx("click");
+      state.faceIdx = pickRandomIndex("face", state.faceIdx);
+      renderFace();
+    });
+    document.getElementById("face-select").addEventListener("change", (e) => {
+      playSfx("click");
+      state.faceIdx = Number(e.target.value);
+      renderFace();
     });
     document.getElementById("face-next-btn").addEventListener("click", () => {
       playSfx("click");
@@ -984,10 +1124,32 @@
       }
     });
 
-    // 理解島按鈕
+    // 理解島控制與快速跳題
     document.getElementById("ice-speak-btn").addEventListener("click", () => {
       const item = DATA.understand[getTrack()][state.iceIdx];
       speakText(item.title + "。" + item.surfaceBehavior);
+    });
+    document.getElementById("ice-prev-btn").addEventListener("click", () => {
+      playSfx("click");
+      const len = DATA.understand[getTrack()].length;
+      state.iceIdx = (state.iceIdx - 1 + len) % len;
+      renderIceberg();
+    });
+    document.getElementById("ice-skip-btn").addEventListener("click", () => {
+      playSfx("click");
+      const len = DATA.understand[getTrack()].length;
+      state.iceIdx = (state.iceIdx + 1) % len;
+      renderIceberg();
+    });
+    document.getElementById("ice-random-btn").addEventListener("click", () => {
+      playSfx("click");
+      state.iceIdx = pickRandomIndex("understand", state.iceIdx);
+      renderIceberg();
+    });
+    document.getElementById("ice-select").addEventListener("change", (e) => {
+      playSfx("click");
+      state.iceIdx = Number(e.target.value);
+      renderIceberg();
     });
     document.getElementById("ice-next-btn").addEventListener("click", () => {
       playSfx("click");
@@ -1023,10 +1185,32 @@
       showToast("已重新歸零呼吸計數");
     });
 
-    // 溝通島按鈕
+    // 溝通島控制與快速跳題
     document.getElementById("nvc-speak-btn").addEventListener("click", () => {
       const item = DATA.communicate[getTrack()][state.nvcIdx];
       speakText(item.title + "。" + item.situation);
+    });
+    document.getElementById("nvc-prev-btn").addEventListener("click", () => {
+      playSfx("click");
+      const len = DATA.communicate[getTrack()].length;
+      state.nvcIdx = (state.nvcIdx - 1 + len) % len;
+      renderNvc();
+    });
+    document.getElementById("nvc-skip-btn").addEventListener("click", () => {
+      playSfx("click");
+      const len = DATA.communicate[getTrack()].length;
+      state.nvcIdx = (state.nvcIdx + 1) % len;
+      renderNvc();
+    });
+    document.getElementById("nvc-random-btn").addEventListener("click", () => {
+      playSfx("click");
+      state.nvcIdx = pickRandomIndex("communicate", state.nvcIdx);
+      renderNvc();
+    });
+    document.getElementById("nvc-select").addEventListener("change", (e) => {
+      playSfx("click");
+      state.nvcIdx = Number(e.target.value);
+      renderNvc();
     });
     document.getElementById("nvc-next-btn").addEventListener("click", () => {
       playSfx("click");
@@ -1057,9 +1241,6 @@
     });
   }
 
-  // ========================================================================
-  // 啟動初始化
-  // ========================================================================
   bindEvents();
   updateHeaderProgress();
   renderLobby();

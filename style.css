@@ -1594,3 +1594,61 @@ button, input {
     font-size: 0.78rem;
   }
 }
+
+
+/* ---------- 題庫快速切換列 (v2.0 100題擴充) ---------- */
+.badge-bank {
+  background: var(--sage-soft);
+  color: #24563B;
+}
+
+.q-navigator {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.q-nav-btn {
+  border: 1px solid var(--border);
+  background: var(--bg-soft);
+  color: var(--teal-deep);
+  font-size: 0.83rem;
+  font-weight: 700;
+  padding: 7px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.q-nav-btn:hover {
+  background: var(--teal-deep);
+  color: #FFFFFF;
+  border-color: var(--teal-deep);
+}
+
+.q-select {
+  flex: 1 1 220px;
+  min-width: 180px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border);
+  background: #FFFFFF;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.q-select:focus {
+  outline: none;
+  border-color: var(--teal-mid);
+}
