@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>心嶼晴雨表 — EQ 情緒探索島 | Mood Harbor</title>
+  <meta name="description" content="專為國小中高年級與成年人雙軌設計的互動式 EQ 情緒素養網頁遊戲：了解情緒、面對情緒、理解情緒、穩定情緒與非暴力溝通。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;800&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="ocean-bg" aria-hidden="true"></div>
+
+  <!-- 頂部導覽列 -->
+  <header class="top-header">
+    <div class="header-inner">
+      <button type="button" class="brand-btn" id="btn-home" aria-label="回到心嶼首頁">
+        <span class="brand-icon" aria-hidden="true">⛵</span>
+        <span class="brand-text">
+          <strong>心嶼晴雨表</strong>
+          <small>EQ 情緒探索島 · Mood Harbor</small>
+        </span>
+      </button>
+
+      <!-- 雙軌切換器 -->
+      <div class="track-switcher" role="group" aria-label="情境模式切換">
+        <button type="button" class="track-btn active" id="track-kids" data-track="kids">🧒 國小校園篇</button>
+        <button type="button" class="track-btn" id="track-adult" data-track="adult">🧑 成人生活篇</button>
+      </div>
+
+      <!-- 右側工具與進度 -->
+      <div class="header-tools">
+        <div class="xp-pill" id="xp-pill" title="平靜水晶與稱號">
+          <span aria-hidden="true">💎</span>
+          <span id="xp-count">0</span>
+          <span class="xp-sep">·</span>
+          <span id="explorer-title">海岸見習探險家</span>
+        </div>
+        <button type="button" class="icon-btn" id="btn-sound" aria-pressed="true" title="切換音效">🔊</button>
+        <button type="button" class="icon-btn" id="btn-open-dict" title="開啟情緒詞典">📖</button>
+      </div>
+    </div>
+
+    <!-- 島嶼快捷分頁列 -->
+    <nav class="island-nav" id="island-nav" aria-label="五大 EQ 島嶼導覽">
+      <button type="button" class="nav-pill active" data-view="lobby">🏝️ 探索地圖</button>
+      <button type="button" class="nav-pill" data-view="recognize">🧭 認識島</button>
+      <button type="button" class="nav-pill" data-view="face">🌊 面對島</button>
+      <button type="button" class="nav-pill" data-view="understand">🧊 理解島</button>
+      <button type="button" class="nav-pill" data-view="stabilize">🗼 穩定島</button>
+      <button type="button" class="nav-pill" data-view="communicate">💬 溝通島</button>
+      <button type="button" class="nav-pill" data-view="dictionary">📖 情緒詞典</button>
+    </nav>
+  </header>
+
+  <main class="main-container">
+    <!-- ========================================================= -->
+    <!-- 視圖 0：心嶼探索地圖（大廳）                              -->
+    <!-- ========================================================= -->
+    <section class="view active" id="view-lobby" aria-labelledby="lobby-heading">
+      <div class="hero-card">
+        <div class="hero-content">
+          <div class="hero-badges">
+            <span class="badge badge-track" id="hero-track-badge">🧒 國小校園篇 · 適合國小中高年級</span>
+            <span class="badge badge-stars" id="hero-stars-badge">⭐ 已收集 0 / 15 顆心嶼之星</span>
+          </div>
+          <h1 id="lobby-heading">每一道情緒浪花，都是內心的天氣信號</h1>
+          <p class="hero-greeting" id="hero-greeting"></p>
+          <div class="progress-wrap">
+            <div class="progress-meta">
+              <span>本模式 EQ 五島探索進度</span>
+              <strong id="lobby-progress-text">0%</strong>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="lobby-progress-fill" style="width: 0%;"></div>
+            </div>
+          </div>
+          <div class="hero-actions">
+            <button type="button" class="btn btn-primary" id="btn-start-journey">🧭 從認識島出發</button>
+            <button type="button" class="btn btn-soft" id="btn-hero-dict">📖 翻閱 16 種情緒詞典</button>
+            <button type="button" class="btn btn-ghost" id="btn-reset-save">↺ 重置本機進度</button>
+          </div>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <svg viewBox="0 0 280 220" xmlns="http://www.w3.org/2000/svg" class="harbor-svg">
+            <defs>
+              <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#FCE7CE" />
+                <stop offset="100%" stop-color="#FAF7F2" />
+              </linearGradient>
+              <linearGradient id="seaGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#3E7C8A" />
+                <stop offset="100%" stop-color="#1E4D5C" />
+              </linearGradient>
+            </defs>
+            <rect x="0" y="0" width="280" height="220" rx="20" fill="url(#skyGrad)" />
+            <circle cx="212" cy="56" r="28" fill="#E5A93C" opacity="0.88" />
+            <circle cx="212" cy="56" r="40" fill="#E5A93C" opacity="0.2" />
+            <path d="M 38 72 Q 52 58 68 68 Q 82 56 98 70 Q 112 70 112 82 L 36 82 Q 28 74 38 72 Z" fill="#FFFFFF" opacity="0.85" />
+            <path d="M 0 142 Q 70 128 140 142 T 280 140 L 280 220 L 0 220 Z" fill="url(#seaGrad)" />
+            <path d="M 48 148 Q 108 106 176 146 Z" fill="#6E9B84" />
+            <path d="M 122 146 Q 186 114 246 146 Z" fill="#89B39C" />
+            <!-- 小燈塔 -->
+            <rect x="172" y="92" width="14" height="38" rx="3" fill="#FAF7F2" stroke="#1E4D5C" stroke-width="2" />
+            <rect x="172" y="103" width="14" height="7" fill="#E87A5D" />
+            <polygon points="170,92 188,92 179,82" fill="#E87A5D" />
+            <circle cx="179" cy="88" r="3" fill="#FFF3C4" />
+            <!-- 小帆船 -->
+            <path d="M 74 176 L 114 176 L 106 186 L 82 186 Z" fill="#E87A5D" />
+            <polygon points="94,146 94,173 114,173" fill="#FAF7F2" />
+            <polygon points="91,152 91,173 77,173" fill="#FCE7CE" />
+            <path d="M 18 196 Q 55 188 92 196 T 166 196 T 242 196" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" opacity="0.45" />
+          </svg>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <h2>五大 EQ 核心島嶼旅程</h2>
+        <p>依序體驗「了解 → 面對 → 理解 → 穩定 → 溝通」，也可以隨時自由切換想練習的島嶼。</p>
+      </div>
+      <div class="island-grid" id="lobby-island-grid"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- 視圖 1：認識島（情緒雷達）                                -->
+    <!-- ========================================================= -->
+    <section class="view" id="view-recognize" aria-labelledby="rec-title">
+      <div class="island-banner" data-accent="teal">
+        <div>
+          <span class="step-chip">01 · 了解情緒</span>
+          <h2 id="rec-title">🧭 認識島 — 情緒雷達</h2>
+          <p id="rec-subtitle">傾聽身體的細微警訊，為心裡的感覺找到最精準的名字。</p>
+        </div>
+        <div class="banner-actions">
+          <button type="button" class="btn btn-soft btn-sm" id="rec-speak-btn">🔊 朗讀情境</button>
+          <span class="counter-pill" id="rec-counter">情境 1 / 4</span>
+        </div>
+      </div>
+
+      <div class="card game-card">
+        <div class="scene-box">
+          <div class="scene-label">📍 情境現場</div>
+          <p class="scene-text" id="rec-scene"></p>
+        </div>
+
+        <div class="radar-panel">
+          <div class="radar-title">💓 身體雷達偵測到的訊號：</div>
+          <div class="signal-chips" id="rec-signals"></div>
+        </div>
+
+        <h3 class="question-prompt" id="rec-question"></h3>
+        <div class="options-grid" id="rec-options"></div>
+
+        <div class="feedback-panel hidden" id="rec-feedback">
+          <div class="feedback-status" id="rec-feedback-status"></div>
+          <div class="encyc-box">
+            <h4 id="rec-encyc-title"></h4>
+            <p id="rec-encyc-body"></p>
+            <div class="tip-line"><strong>💡 EQ 小撇步：</strong><span id="rec-tip"></span></div>
+          </div>
+          <div class="card-footer-actions">
+            <button type="button" class="btn btn-primary" id="rec-next-btn">下一個情境 →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- 視圖 2：面對島（浪潮觀察室）                              -->
+    <!-- ========================================================= -->
+    <section class="view" id="view-face" aria-labelledby="face-title">
+      <div class="island-banner" data-accent="sea">
+        <div>
+          <span class="step-chip">02 · 面對情緒</span>
+          <h2 id="face-title">🌊 面對島 — 浪潮觀察室</h2>
+          <p>第一關先區分「客觀事實」與「大腦腦補」，第二關練習用溫柔接納的話陪情緒坐一會兒。</p>
+        </div>
+        <div class="banner-actions">
+          <button type="button" class="btn btn-soft btn-sm" id="face-speak-btn">🔊 朗讀案例</button>
+          <span class="counter-pill" id="face-counter">案例 1 / 3</span>
+        </div>
+      </div>
+
+      <div class="card game-card">
+        <div class="scene-box">
+          <div class="scene-label" id="face-case-title">🌊 浪潮現場</div>
+          <p class="scene-text" id="face-story"></p>
+        </div>
+
+        <div class="substep-header">
+          <span class="substep-badge">步驟一</span>
+          <h3>事實 vs. 腦補分類器</h3>
+          <span class="substep-progress" id="face-sort-progress">已完成 0 / 4</span>
+        </div>
+        <div class="sort-list" id="face-sort-list"></div>
+
+        <div class="accept-section hidden" id="face-accept-section">
+          <div class="substep-header">
+            <span class="substep-badge sage">步驟二</span>
+            <h3>溫柔接納句型練習</h3>
+          </div>
+          <p class="question-prompt" id="face-accept-prompt"></p>
+          <div class="options-stack" id="face-accept-options"></div>
+          <div class="feedback-panel hidden" id="face-accept-feedback">
+            <div class="feedback-status" id="face-accept-status"></div>
+            <p id="face-accept-explain"></p>
+            <div class="card-footer-actions">
+              <button type="button" class="btn btn-primary" id="face-next-btn">下一個案例 →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- 視圖 3：理解島（薩提爾冰山透視鏡）                        -->
+    <!-- ========================================================= -->
+    <section class="view" id="view-understand" aria-labelledby="ice-title">
+      <div class="island-banner" data-accent="slate">
+        <div>
+          <span class="step-chip">03 · 理解情緒</span>
+          <h2 id="ice-title">🧊 理解島 — 薩提爾冰山透視鏡</h2>
+          <p>外在的生氣、逃避或大哭只是露出海面的 10%；一起往海面下潛，看見 90% 的真實感受與渴望。</p>
+        </div>
+        <div class="banner-actions">
+          <button type="button" class="btn btn-soft btn-sm" id="ice-speak-btn">🔊 朗讀案例</button>
+          <span class="counter-pill" id="ice-counter">案例 1 / 3</span>
+        </div>
+      </div>
+
+      <div class="iceberg-layout">
+        <!-- 左側互動式 SVG 冰山 -->
+        <div class="card iceberg-visual-card">
+          <h3 id="ice-case-title" class="ice-case-heading"></h3>
+          <svg viewBox="0 0 360 400" xmlns="http://www.w3.org/2000/svg" class="iceberg-svg" role="img" aria-label="薩提爾情緒冰山互動透視圖">
+            <defs>
+              <linearGradient id="iceSky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#FDF4E7" />
+                <stop offset="100%" stop-color="#E7F2F5" />
+              </linearGradient>
+              <linearGradient id="iceSea" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#5B95A6" />
+                <stop offset="50%" stop-color="#2D6275" />
+                <stop offset="100%" stop-color="#143340" />
+              </linearGradient>
+            </defs>
+            <!-- 天空與海洋 -->
+            <rect x="0" y="0" width="360" height="122" rx="14" fill="url(#iceSky)" />
+            <rect x="0" y="118" width="360" height="282" rx="14" fill="url(#iceSea)" />
+            <!-- 海平面虛線 -->
+            <path d="M 0 120 Q 45 113 90 120 T 180 120 T 270 120 T 360 120" fill="none" stroke="#FFFFFF" stroke-width="3" opacity="0.85" />
+            <text x="16" y="110" font-size="11" font-weight="700" fill="#1E4D5C">海面上 10%｜行為表現</text>
+            <text x="16" y="140" font-size="11" font-weight="700" fill="#E3F2F6">海面下 90%｜內在冰山</text>
+
+            <!-- 露出海面的冰尖 -->
+            <polygon points="180,34 128,120 232,120" fill="#FFFFFF" stroke="#B7D6DF" stroke-width="2" />
+            <polygon points="180,34 180,120 232,120" fill="#E4F1F5" />
+            <text x="180" y="96" text-anchor="middle" font-size="13" font-weight="700" fill="#1E4D5C">外顯行為</text>
+
+            <!-- 第 1 層：表層情緒 -->
+            <g id="svg-ice-layer-0" class="ice-svg-layer">
+              <polygon points="122,124 238,124 268,200 92,200" fill="#CFE7EE" opacity="0.32" stroke="#FFFFFF" stroke-width="1.5" />
+              <text x="180" y="168" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">① 表層情緒</text>
+            </g>
+
+            <!-- 第 2 層：深層感受 -->
+            <g id="svg-ice-layer-1" class="ice-svg-layer">
+              <polygon points="92,204 268,204 248,288 112,288" fill="#A5D2DF" opacity="0.25" stroke="#FFFFFF" stroke-width="1.5" />
+              <text x="180" y="252" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">② 深層感受</text>
+            </g>
+
+            <!-- 第 3 層：核心渴望 -->
+            <g id="svg-ice-layer-2" class="ice-svg-layer">
+              <polygon points="112,292 248,292 180,378" fill="#E5A93C" opacity="0.25" stroke="#FCE7CE" stroke-width="1.5" />
+              <text x="180" y="334" text-anchor="middle" font-size="13" font-weight="700" fill="#FFF7DF">③ 核心渴望</text>
+            </g>
+          </svg>
+
+          <!-- 已揭開的冰山層文字清單 -->
+          <div class="ice-revealed-list" id="ice-revealed-list"></div>
+        </div>
+
+        <!-- 右側下潛探索面板 -->
+        <div class="card game-card">
+          <div class="scene-box">
+            <div class="scene-label">👀 海面上的外顯行為</div>
+            <p class="scene-text" id="ice-surface-text"></p>
+          </div>
+
+          <div id="ice-dive-panel">
+            <div class="depth-badge" id="ice-depth-badge">正在下潛：第 1 層</div>
+            <h3 class="question-prompt" id="ice-prompt"></h3>
+            <div class="options-stack" id="ice-options"></div>
+            <div class="inline-hint hidden" id="ice-wrong-hint">再往心裡深處感受一下喔！試試看另一個選項。</div>
+          </div>
+
+          <div class="feedback-panel hidden" id="ice-complete-panel">
+            <div class="feedback-status success">✨ 冰山全層透視完成！</div>
+            <div class="encyc-box">
+              <h4>🧊 薩提爾冰山洞察</h4>
+              <p id="ice-insight-text"></p>
+            </div>
+            <div class="card-footer-actions">
+              <button type="button" class="btn btn-primary" id="ice-next-btn">探索下一座冰山 →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- 視圖 4：穩定島（呼吸燈塔）                                -->
+    <!-- ========================================================= -->
+    <section class="view" id="view-stabilize" aria-labelledby="stab-title">
+      <div class="island-banner" data-accent="sage">
+        <div>
+          <span class="step-chip">04 · 穩定情緒</span>
+          <h2 id="stab-title">🗼 穩定島 — 呼吸燈塔</h2>
+          <p>先讓身體降溫，理智才能回家！自由練習「4-4-4-4 方塊呼吸法」與「5-4-3-2-1 感官著陸法」。</p>
+        </div>
+        <div class="banner-actions">
+          <div class="subtab-group" role="tablist">
+            <button type="button" class="subtab-btn active" id="tab-breath" data-stab="breath" role="tab" aria-selected="true">🫁 方塊呼吸法</button>
+            <button type="button" class="subtab-btn" id="tab-ground" data-stab="ground" role="tab" aria-selected="false">🌿 5-4-3-2-1 著陸</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 子面板 A：4-4-4-4 方塊呼吸 -->
+      <div class="card game-card" id="panel-breath">
+        <div class="breath-layout">
+          <div class="breath-stage">
+            <div class="breath-outer-ring" id="breath-outer-ring">
+              <div class="breath-halo" id="breath-halo">
+                <div class="breath-core">
+                  <span class="breath-phase-name" id="breath-phase-name">準備呼吸</span>
+                  <strong class="breath-timer" id="breath-timer">4</strong>
+                  <small class="breath-phase-en" id="breath-phase-en">4-4-4-4 Box Breathing</small>
+                </div>
+              </div>
+            </div>
+            <div class="breath-step-dots" id="breath-step-dots">
+              <span class="b-dot" data-phase="0">吸氣 4s</span>
+              <span class="b-dot" data-phase="1">屏息 4s</span>
+              <span class="b-dot" data-phase="2">吐氣 4s</span>
+              <span class="b-dot" data-phase="3">停頓 4s</span>
+            </div>
+          </div>
+
+          <div class="breath-info">
+            <h3>🌊 跟著燈塔光圈放慢節奏</h3>
+            <p class="breath-guide" id="breath-guide">點擊「開始引導」後，跟著光圈放大吸氣、停留、縮小吐氣、停頓。完成 2 輪即可點亮穩定島星光並獲得平靜水晶！</p>
+            <div class="breath-stats">
+              <div class="mini-stat">
+                <span>已完成循環</span>
+                <strong id="breath-cycles">0 / 2 輪</strong>
+              </div>
+              <div class="mini-stat">
+                <span>身體小原理</span>
+                <strong>啟動副交感神經</strong>
+              </div>
+            </div>
+            <div class="breath-controls">
+              <button type="button" class="btn btn-primary" id="btn-breath-toggle">▶ 開始引導呼吸</button>
+              <button type="button" class="btn btn-soft" id="btn-breath-reset">↺ 重新計數</button>
+            </div>
+            <div class="feedback-panel hidden" id="breath-done-banner">
+              <div class="feedback-status success">🌟 太棒了！你已完成 2 輪 4-4-4-4 方塊呼吸，心跳跟思緒是不是穩下來許多了呢？</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 子面板 B：5-4-3-2-1 感官著陸法 -->
+      <div class="card game-card hidden" id="panel-ground">
+        <div class="ground-header">
+          <div>
+            <h3>🌿 5-4-3-2-1 感官著陸法</h3>
+            <p>當思緒狂飆或好焦慮時，用五官把注意力拉回眼前安全的現實世界。每完成一步就按下勾選！</p>
+          </div>
+          <span class="counter-pill" id="ground-progress">已完成 0 / 5 步</span>
+        </div>
+        <div class="ground-list" id="ground-list"></div>
+        <div class="feedback-panel hidden" id="ground-done-banner">
+          <div class="feedback-status success">⚓ 著陸完成！你已經把飄在空中的注意力穩穩帶回此時此刻的港口。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- 視圖 5：溝通島（非暴力對話屋）                            -->
+    <!-- ========================================================= -->
+    <section class="view" id="view-communicate" aria-labelledby="nvc-title">
+      <div class="island-banner" data-accent="coral">
+        <div>
+          <span class="step-chip">05 · 溝通表達</span>
+          <h2 id="nvc-title">💬 溝通島 — 非暴力對話屋</h2>
+          <p>用「觀察 ＋ 感受 ＋ 需要 ＋ 請求」取代指責與壓抑，即時觀察對方的防備值、信任值與內心 OS！</p>
+        </div>
+        <div class="banner-actions">
+          <button type="button" class="btn btn-soft btn-sm" id="nvc-speak-btn">🔊 朗讀情境</button>
+          <span class="counter-pill" id="nvc-counter">對話 1 / 3</span>
+        </div>
+      </div>
+
+      <div class="card game-card">
+        <!-- 對象與雙儀表板 -->
+        <div class="nvc-partner-bar">
+          <div class="partner-profile">
+            <div class="partner-avatar" id="nvc-avatar">👦</div>
+            <div>
+              <div class="partner-title" id="nvc-case-title"></div>
+              <div class="partner-name">對話對象：<strong id="nvc-partner-name"></strong></div>
+            </div>
+          </div>
+          <div class="meters-wrap">
+            <div class="meter-item">
+              <div class="meter-label">
+                <span>🛡️ 對方防備值</span>
+                <strong id="meter-defense-val">45%</strong>
+              </div>
+              <div class="meter-bar">
+                <div class="meter-fill defense" id="meter-defense-bar" style="width: 45%;"></div>
+              </div>
+            </div>
+            <div class="meter-item">
+              <div class="meter-label">
+                <span>🤝 彼此信任值</span>
+                <strong id="meter-trust-val">50%</strong>
+              </div>
+              <div class="meter-bar">
+                <div class="meter-fill trust" id="meter-trust-bar" style="width: 50%;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="scene-box">
+          <div class="scene-label">🎬 衝突情境</div>
+          <p class="scene-text" id="nvc-situation"></p>
+        </div>
+
+        <h3 class="question-prompt">你會怎麼開口回應？（可點選不同說法比較對方反應）</h3>
+        <div class="options-stack" id="nvc-options"></div>
+
+        <!-- 對方內心 OS 與 NVC 解析 -->
+        <div class="feedback-panel hidden" id="nvc-result">
+          <div class="os-bubble">
+            <div class="os-tag">💭 對方內心 OS</div>
+            <p id="nvc-partner-os"></p>
+          </div>
+          <div class="partner-reply">
+            <strong>🗣️ 對話現場變化：</strong><span id="nvc-partner-reply"></span>
+          </div>
+          <div class="encyc-box">
+            <h4 id="nvc-style-badge"></h4>
+            <p id="nvc-analysis"></p>
+          </div>
+          <div class="card-footer-actions">
+            <button type="button" class="btn btn-primary" id="nvc-next-btn">下一個對話情境 →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- 視圖 6：情緒詞典（16 種情緒 3D 翻轉卡）                   -->
+    <!-- ========================================================= -->
+    <section class="view" id="view-dictionary" aria-labelledby="dict-title">
+      <div class="island-banner" data-accent="amber">
+        <div>
+          <span class="step-chip">📖 情緒圖鑑</span>
+          <h2 id="dict-title">情緒詞典 — 16 種細膩情緒 3D 翻轉卡</h2>
+          <p>點擊任一張卡片翻面，看見這種情緒的身體訊號、內在訊息、生活舉例（隨上方國小／成人模式即時切換）與安放小技巧。</p>
+        </div>
+        <div class="banner-actions">
+          <span class="counter-pill" id="dict-count-pill">顯示 16 / 16 種情緒</span>
+        </div>
+      </div>
+
+      <div class="dict-controls">
+        <div class="search-wrap">
+          <span class="search-icon" aria-hidden="true">🔍</span>
+          <input type="search" id="dict-search" placeholder="搜尋情緒名稱、英文、身體感受（例如：委屈、焦慮、胸口…）" aria-label="搜尋情緒詞典" />
+        </div>
+        <div class="filter-pills" id="dict-filters" role="group" aria-label="情緒家族篩選">
+          <button type="button" class="filter-pill active" data-family="ALL">全部 (16)</button>
+          <button type="button" class="filter-pill" data-family="喜悅陽光">☀️ 喜悅陽光</button>
+          <button type="button" class="filter-pill" data-family="憂傷細雨">🌧️ 憂傷細雨</button>
+          <button type="button" class="filter-pill" data-family="憤怒雷陣雨">⚡ 憤怒雷陣雨</button>
+          <button type="button" class="filter-pill" data-family="恐懼迷霧">🌀 恐懼迷霧</button>
+        </div>
+      </div>
+
+      <div class="dict-grid" id="dict-grid"></div>
+      <div class="empty-state hidden" id="dict-empty">找不到符合關鍵字的情緒卡片，換個詞搜尋看看吧！</div>
+    </section>
+  </main>
+
+  <!-- 輕提示 Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <footer class="site-footer">
+    <p>⛵ <strong>心嶼晴雨表 — EQ 情緒探索島</strong> · 專為國小中高年級與成年人打造的情緒素養互動空間 · 支援離線存檔與 GitHub Pages 部署</p>
+  </footer>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
